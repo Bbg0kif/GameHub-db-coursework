@@ -1,0 +1,35 @@
+{
+  "name": "gamehub-db-coursework",
+  "version": "1.0.0",
+  "description": "Digital video game distribution platform",
+  "main": "src/server.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Bbg0kif/GameHub-db-coursework.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Bbg0kif/GameHub-db-coursework/issues"
+  },
+  "homepage": "https://github.com/Bbg0kif/GameHub-db-coursework#readme",
+  "type": "commonjs",
+  "private": true,
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "express": "^5.3.0",
+    "knex": "^3.3.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2",
+    "supertest": "^7.3.2"
+  }
+}
