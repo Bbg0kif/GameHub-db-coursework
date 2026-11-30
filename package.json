@@ -10,7 +10,10 @@
     "test": "jest --runInBand",
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test:coverage": "jest --runInBand --coverage"
+    "test:coverage": "jest --runInBand --coverage",
+    "db:migrate": "knex migrate:latest",
+    "db:rollback": "knex migrate:rollback",
+    "db:status": "knex migrate:list"
   },
   "repository": {
     "type": "git",
