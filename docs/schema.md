@@ -276,18 +276,25 @@ unit_price зберігає ціну гри на момент створення
 
 ## 6. Стратегія індексування
 
-Заплановані додаткові індекси:
+Додаткові індекси:
 
 | Індекс | Стовпці | Призначення |
 |---|---|---|
-| idx_games_developer_id | games(developer_id) | Пошук ігор розробника |
 | idx_games_price | games(price) | Фільтрація за ціною |
 | idx_game_genres_genre_id | game_genres(genre_id, game_id) | Пошук ігор за жанром |
 | idx_orders_user_created | orders(user_id, created_at) | Історія замовлень |
 | idx_order_items_game_id | order_items(game_id) | Аналітика продажів |
+| idx_library_entries_game_id | library_entries(game_id) | Аналіз популярності ігор |
 
-Первинні ключі та UNIQUE-обмеження також
-автоматично створюють відповідні індекси PostgreSQL.
+Первинні ключі та UNIQUE-обмеження автоматично
+створюють відповідні індекси PostgreSQL.
+
+Окремий індекс для games(developer_id) не створюється,
+оскільки існує складений унікальний індекс
+за стовпцями developer_id та title.
+
+Індекси обрано відповідно до запланованих
+сценаріїв використання та аналітичних запитів.
 
 ## 7. Транзакції та цілісність даних
 
