@@ -13,7 +13,8 @@
     "test:coverage": "jest --runInBand --coverage",
     "db:migrate": "knex migrate:latest",
     "db:rollback": "knex migrate:rollback",
-    "db:status": "knex migrate:list"
+    "db:status": "knex migrate:list",
+    "db:seed": "knex seed:run"
   },
   "repository": {
     "type": "git",
