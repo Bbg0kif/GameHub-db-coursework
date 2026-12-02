@@ -51,11 +51,68 @@ async function getOrderTotal(trx, orderId) {
     return result.total;
 }
 
+async function findOrder(trx, orderId) {
+    return trx('orders')
+        .where('id', orderId)
+        .first();
+}
+
+async function findOrderForUpdate(trx, orderId) {
+    return trx('orders')
+        .where('id', orderId)
+        .forUpdate()
+        .first();
+}
+
+async function findOrderItems(trx, orderId) {
+    return trx('order_items')
+        .where('order_id', orderId)
+        .select('*');
+}
+
+async function insertPayment(trx, orderId, amount) {
+    const [payment] = await trx('payments')
+        .insert({
+            order_id: orderId,
+            amount
+        })
+        .returning('*');
+
+    return payment;
+}
+
+async function insertLibraryEntries(trx, userId, items) {
+    const entries = items.map(item => ({
+        user_id: userId,
+        game_id: item.game_id
+    }));
+
+    return trx('library_entries')
+        .insert(entries)
+        .returning('*');
+}
+
+async function updateOrderStatus(trx, orderId, status) {
+    const [order] = await trx('orders')
+        .where('id', orderId)
+        .where('status', 'pending')
+        .update({ status })
+        .returning('*');
+
+    return order;
+}
+
 module.exports = {
     findUserForUpdate,
     findGames,
     findOwnedGames,
     insertOrder,
     insertOrderItems,
-    getOrderTotal
+    getOrderTotal,
+    findOrder,
+    findOrderForUpdate,
+    findOrderItems,
+    insertPayment,
+    insertLibraryEntries,
+    updateOrderStatus
 };

@@ -151,4 +151,118 @@ describeDatabase('Order operations', () => {
             `);
         }
     });
+    test('pays an order and adds games to library', async () => {
+    const created = await request(app)
+        .post('/api/orders')
+        .send({
+            userId: user.id,
+            gameIds: [games[0].id, games[1].id]
+        });
+
+    expect(created.statusCode).toBe(201);
+
+    const response = await request(app)
+        .post(`/api/orders/${created.body.id}/pay`);
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body.status).toBe('paid');
+    expect(response.body.payment.amount).toBe('300.00');
+
+    expect(await db('payments')).toHaveLength(1);
+    expect(await db('library_entries')).toHaveLength(2);
+    });
+
+    test('prevents duplicate concurrent payments', async () => {
+        const created = await request(app)
+            .post('/api/orders')
+            .send({
+                userId: user.id,
+                gameIds: [games[0].id]
+            });
+
+        expect(created.statusCode).toBe(201);
+
+        const url = `/api/orders/${created.body.id}/pay`;
+
+        const responses = await Promise.all([
+            request(app).post(url),
+            request(app).post(url)
+        ]);
+
+        const statuses = responses
+            .map(response => response.statusCode)
+            .sort((a, b) => a - b);
+
+        expect(statuses).toEqual([200, 409]);
+
+        expect(await db('payments')).toHaveLength(1);
+        expect(await db('library_entries')).toHaveLength(1);
+    });
+
+    test('prevents purchasing the same game in two orders', async () => {
+        const data = {
+            userId: user.id,
+            gameIds: [games[0].id]
+        };
+
+        const first = await request(app)
+            .post('/api/orders')
+            .send(data);
+
+        const second = await request(app)
+            .post('/api/orders')
+            .send(data);
+
+        expect(first.statusCode).toBe(201);
+        expect(second.statusCode).toBe(201);
+
+        const results = await Promise.all([
+            request(app).post(`/api/orders/${first.body.id}/pay`),
+            request(app).post(`/api/orders/${second.body.id}/pay`)
+        ]);
+
+        const statuses = results
+            .map(response => response.statusCode)
+            .sort((a, b) => a - b);
+
+        expect(statuses).toEqual([200, 409]);
+        expect(await db('payments')).toHaveLength(1);
+        expect(await db('library_entries')).toHaveLength(1);
+    });
+
+    test('rolls back payment when library insertion fails', async () => {
+        const created = await request(app)
+            .post('/api/orders')
+            .send({
+                userId: user.id,
+                gameIds: [games[0].id]
+            });
+
+        expect(created.statusCode).toBe(201);
+
+        await db.raw(`
+            ALTER TABLE library_entries
+            ADD CONSTRAINT test_reject_library CHECK (false)
+        `);
+
+        try {
+            const response = await request(app)
+                .post(`/api/orders/${created.body.id}/pay`);
+
+            expect(response.statusCode).toBe(400);
+            expect(await db('payments')).toHaveLength(0);
+            expect(await db('library_entries')).toHaveLength(0);
+
+            const order = await db('orders')
+                .where('id', created.body.id)
+                .first();
+
+            expect(order.status).toBe('pending');
+        } finally {
+            await db.raw(`
+                ALTER TABLE library_entries
+                DROP CONSTRAINT test_reject_library
+            `);
+        }
+    });
 });

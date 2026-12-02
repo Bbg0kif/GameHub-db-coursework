@@ -1,7 +1,8 @@
 const orderService = require('../services/orderService');
 
 const {
-    validateCreateOrder
+    validateCreateOrder,
+    validateOrderId
 } = require('../validators/orderValidator');
 
 async function createOrder(req, res) {
@@ -17,6 +18,15 @@ async function createOrder(req, res) {
     res.status(201).json(order);
 }
 
+async function payOrder(req, res) {
+    const orderId = validateOrderId(req.params.id);
+
+    const order = await orderService.payOrder(orderId);
+
+    res.status(200).json(order);
+}
+
 module.exports = {
-    createOrder
+    createOrder,
+    payOrder
 };

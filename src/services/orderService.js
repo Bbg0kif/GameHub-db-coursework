@@ -87,6 +87,114 @@ async function createOrder(userId, gameIds) {
     });
 }
 
+async function payOrder(orderId) {
+    return db.transaction(async (trx) => {
+
+        // 1. Find the order
+        const existingOrder = await repository.findOrder(
+            trx,
+            orderId
+        );
+
+        if (!existingOrder) {
+            throw new AppError('Order not found', 404);
+        }
+
+        // 2. Lock the user first
+        await ensureActiveUser(
+            trx,
+            existingOrder.user_id
+        );
+
+        // 3. Lock and re-read the order
+        const order = await repository.findOrderForUpdate(
+            trx,
+            orderId
+        );
+
+        if (!order) {
+            throw new AppError('Order not found', 404);
+        }
+
+        // 4. Validate current order status
+        if (order.status !== 'pending') {
+            throw new AppError(
+                'Only pending orders can be paid',
+                409
+            );
+        }
+
+        // 5. Find order items
+        const items = await repository.findOrderItems(
+            trx,
+            orderId
+        );
+
+        if (items.length === 0) {
+            throw new AppError('Order has no items', 409);
+        }
+
+        // 6. Check purchased games again
+        const gameIds = items.map(item => item.game_id);
+
+        const ownedGames = await repository.findOwnedGames(
+            trx,
+            order.user_id,
+            gameIds
+        );
+
+        if (ownedGames.length > 0) {
+            throw new AppError(
+                'User already owns one or more games',
+                409
+            );
+        }
+
+        // 7. Calculate payment amount
+        const total = await repository.getOrderTotal(
+            trx,
+            orderId
+        );
+
+        // 8. Create payment
+        const payment = await repository.insertPayment(
+            trx,
+            orderId,
+            total
+        );
+
+        // 9. Add games to the library
+        const libraryEntries =
+            await repository.insertLibraryEntries(
+                trx,
+                order.user_id,
+                items
+            );
+
+        // 10. Update order status
+        const updatedOrder =
+            await repository.updateOrderStatus(
+                trx,
+                orderId,
+                'paid'
+            );
+
+        if (!updatedOrder) {
+            throw new AppError(
+                'Order status could not be updated',
+                409
+            );
+        }
+
+        return {
+            ...updatedOrder,
+            payment,
+            library_entries: libraryEntries
+        };
+    });
+}
+
 module.exports = {
-    createOrder
+    createOrder,
+    payOrder
 };
