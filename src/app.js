@@ -3,6 +3,7 @@ const db = require('./config/database');
 const orderRoutes = require('./routes/orderRoutes');
 const errorHandler = require('./middleware/errorHandler');
 const userRoutes = require('./routes/userRoutes');
+const reviewRoutes = require('./routes/reviewRoutes');
 
 const app = express();
 
@@ -45,6 +46,7 @@ app.get('/health/db', async (req, res) => {
 
 app.use('/api/orders', orderRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/reviews', reviewRoutes);
 
 app.use((req, res) => {
     res.status(404).json({

@@ -170,4 +170,46 @@ describeDatabase('Deletion operations', () => {
         expect(invalid.statusCode).toBe(400);
         expect(missing.statusCode).toBe(404);
     });
+    test('hard deletes a review and preserves ownership', async () => {
+        const response = await request(app)
+            .delete(`/api/reviews/${user.id}/${games[0].id}`);
+
+        expect(response.statusCode).toBe(200);
+
+        expect(await db('reviews')).toHaveLength(0);
+        expect(await db('users')).toHaveLength(1);
+        expect(await db('library_entries')).toHaveLength(1);
+        expect(await db('payments')).toHaveLength(1);
+        expect(await db('orders')).toHaveLength(2);
+        expect(await db('games')).toHaveLength(2);
+    });
+
+    test('rejects deletion of a nonexistent review', async () => {
+        const response = await request(app)
+            .delete(`/api/reviews/${user.id}/${games[1].id}`);
+
+        expect(response.statusCode).toBe(404);
+        expect(await db('reviews')).toHaveLength(1);
+    });
+
+    test('prevents review deletion by a deactivated user', async () => {
+        const deleted = await request(app)
+            .delete(`/api/users/${user.id}`);
+
+        expect(deleted.statusCode).toBe(200);
+
+        const response = await request(app)
+            .delete(`/api/reviews/${user.id}/${games[0].id}`);
+
+        expect(response.statusCode).toBe(409);
+        expect(await db('reviews')).toHaveLength(1);
+    });
+
+    test('rejects invalid review identifiers', async () => {
+        const response = await request(app)
+            .delete('/api/reviews/abc/1');
+
+        expect(response.statusCode).toBe(400);
+        expect(await db('reviews')).toHaveLength(1);
+    });
 });
