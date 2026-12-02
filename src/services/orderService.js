@@ -194,7 +194,61 @@ async function payOrder(orderId) {
     });
 }
 
+async function cancelOrder(orderId) {
+    return db.transaction(async (trx) => {
+
+        const existingOrder = await repository.findOrder(
+            trx,
+            orderId
+        );
+
+        if (!existingOrder) {
+            throw new AppError('Order not found', 404);
+        }
+
+        // Lock the user first
+        await ensureActiveUser(
+            trx,
+            existingOrder.user_id
+        );
+
+        // Lock the order
+        const order = await repository.findOrderForUpdate(
+            trx,
+            orderId
+        );
+
+        if (!order) {
+            throw new AppError('Order not found', 404);
+        }
+
+        if (order.status !== 'pending') {
+            throw new AppError(
+                'Only pending orders can be cancelled',
+                409
+            );
+        }
+
+        const updatedOrder =
+            await repository.updateOrderStatus(
+                trx,
+                orderId,
+                'cancelled'
+            );
+
+        if (!updatedOrder) {
+            throw new AppError(
+                'Order status could not be updated',
+                409
+            );
+        }
+
+        return updatedOrder;
+    });
+}
+
 module.exports = {
     createOrder,
-    payOrder
+    payOrder,
+    cancelOrder
 };

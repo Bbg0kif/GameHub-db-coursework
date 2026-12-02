@@ -265,4 +265,121 @@ describeDatabase('Order operations', () => {
             `);
         }
     });
+    test('cancels a pending order', async () => {
+        const created = await request(app)
+            .post('/api/orders')
+            .send({
+                userId: user.id,
+                gameIds: [games[0].id]
+            });
+
+        expect(created.statusCode).toBe(201);
+
+        const response = await request(app)
+            .patch(`/api/orders/${created.body.id}/cancel`);
+
+        expect(response.statusCode).toBe(200);
+        expect(response.body.status).toBe('cancelled');
+
+        const order = await db('orders')
+            .where('id', created.body.id)
+            .first();
+
+        expect(order.status).toBe('cancelled');
+        expect(await db('order_items')).toHaveLength(1);
+        expect(await db('payments')).toHaveLength(0);
+        expect(await db('library_entries')).toHaveLength(0);
+    });
+
+    test('rejects cancellation of a paid order', async () => {
+        const created = await request(app)
+            .post('/api/orders')
+            .send({
+                userId: user.id,
+                gameIds: [games[0].id]
+            });
+
+        expect(created.statusCode).toBe(201);
+
+        const paid = await request(app)
+            .post(`/api/orders/${created.body.id}/pay`);
+
+        expect(paid.statusCode).toBe(200);
+
+        const response = await request(app)
+            .patch(`/api/orders/${created.body.id}/cancel`);
+
+        expect(response.statusCode).toBe(409);
+
+        const order = await db('orders')
+            .where('id', created.body.id)
+            .first();
+
+        expect(order.status).toBe('paid');
+        expect(await db('payments')).toHaveLength(1);
+    });
+
+    test('rejects repeated cancellation', async () => {
+        const created = await request(app)
+            .post('/api/orders')
+            .send({
+                userId: user.id,
+                gameIds: [games[0].id]
+            });
+
+        expect(created.statusCode).toBe(201);
+
+        const url = `/api/orders/${created.body.id}/cancel`;
+
+        const first = await request(app).patch(url);
+        const second = await request(app).patch(url);
+
+        expect(first.statusCode).toBe(200);
+        expect(second.statusCode).toBe(409);
+    });
+
+    test('returns 404 for a nonexistent order', async () => {
+        const response = await request(app)
+            .patch('/api/orders/999999/cancel');
+
+        expect(response.statusCode).toBe(404);
+    });
+
+    test('prevents concurrent payment and cancellation', async () => {
+        const created = await request(app)
+            .post('/api/orders')
+            .send({
+                userId: user.id,
+                gameIds: [games[0].id]
+            });
+
+        expect(created.statusCode).toBe(201);
+
+        const orderId = created.body.id;
+
+        const responses = await Promise.all([
+            request(app).post(`/api/orders/${orderId}/pay`),
+            request(app).patch(`/api/orders/${orderId}/cancel`)
+        ]);
+
+        const statuses = responses
+            .map(response => response.statusCode)
+            .sort((a, b) => a - b);
+
+        expect(statuses).toEqual([200, 409]);
+
+        const order = await db('orders')
+            .where('id', orderId)
+            .first();
+
+        expect(['paid', 'cancelled']).toContain(order.status);
+
+        const expectedCount = order.status === 'paid' ? 1 : 0;
+
+        expect(await db('payments'))
+            .toHaveLength(expectedCount);
+
+        expect(await db('library_entries'))
+            .toHaveLength(expectedCount);
+    });
 });

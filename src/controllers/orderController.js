@@ -26,7 +26,16 @@ async function payOrder(req, res) {
     res.status(200).json(order);
 }
 
+async function cancelOrder(req, res) {
+    const orderId = validateOrderId(req.params.id);
+
+    const order = await orderService.cancelOrder(orderId);
+
+    res.status(200).json(order);
+}
+
 module.exports = {
     createOrder,
-    payOrder
+    payOrder,
+    cancelOrder
 };
