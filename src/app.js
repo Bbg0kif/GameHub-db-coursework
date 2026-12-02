@@ -1,5 +1,7 @@
 const express = require('express');
 const db = require('./config/database');
+const orderRoutes = require('./routes/orderRoutes');
+const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
 
@@ -30,7 +32,6 @@ app.get('/health/db', async (req, res) => {
             status: 'ok',
             database: result.rows[0].database
         });
-
     } catch (error) {
         console.error('Database connection failed');
 
@@ -40,5 +41,15 @@ app.get('/health/db', async (req, res) => {
         });
     }
 });
+
+app.use('/api/orders', orderRoutes);
+
+app.use((req, res) => {
+    res.status(404).json({
+        error: 'Route not found'
+    });
+});
+
+app.use(errorHandler);
 
 module.exports = app;
