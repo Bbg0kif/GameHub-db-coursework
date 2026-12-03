@@ -131,4 +131,111 @@ describeDatabase('Read operations', () => {
             expect(response.statusCode).toBe(400);
         }
     });
+    test('returns the user game library', async () => {
+        const user = await db('users')
+            .where('username', 'alex')
+            .first();
+
+        const response = await request(app)
+            .get(`/api/users/${user.id}/library`);
+
+        expect(response.statusCode).toBe(200);
+        expect(response.body.items).toHaveLength(3);
+
+        expect(response.body.items.map(game => game.title))
+            .toEqual([
+                'Lost Islands',
+                'Neon District',
+                'Shadow Kingdom'
+            ]);
+    });
+
+    test('returns order history with correct totals', async () => {
+        const user = await db('users')
+            .where('username', 'alex')
+            .first();
+
+        const response = await request(app)
+            .get(`/api/users/${user.id}/orders`);
+
+        expect(response.statusCode).toBe(200);
+        expect(response.body.items).toHaveLength(2);
+
+        expect(response.body.items.map(order => order.total_amount))
+            .toEqual(['199.00', '1298.00']);
+
+        expect(response.body.items.map(order => order.status))
+            .toEqual(['paid', 'paid']);
+    });
+
+    test('filters unpaid orders and preserves null payments', async () => {
+        const user = await db('users')
+            .where('username', 'victoria')
+            .first();
+
+        const response = await request(app)
+            .get(`/api/users/${user.id}/orders?status=pending`);
+
+        expect(response.statusCode).toBe(200);
+        expect(response.body.items).toHaveLength(1);
+
+        const order = response.body.items[0];
+
+        expect(order.status).toBe('pending');
+        expect(order.total_amount).toBe('698.00');
+        expect(order.payment_amount).toBeNull();
+        expect(order.paid_at).toBeNull();
+    });
+
+    test('filters out deactivated users', async () => {
+        const user = await db('users')
+            .where('username', 'daniel')
+            .first();
+
+        const library = await request(app)
+            .get(`/api/users/${user.id}/library`);
+
+        const orders = await request(app)
+            .get(`/api/users/${user.id}/orders`);
+
+        expect(library.statusCode).toBe(404);
+        expect(orders.statusCode).toBe(404);
+    });
+
+    test('rejects invalid and nonexistent users', async () => {
+        const invalid = await request(app)
+            .get('/api/users/abc/library');
+
+        const missing = await request(app)
+            .get('/api/users/999999/orders');
+
+        const invalidStatus = await request(app)
+            .get('/api/users/1/orders?status=invalid');
+
+        expect(invalid.statusCode).toBe(400);
+        expect(missing.statusCode).toBe(404);
+        expect(invalidStatus.statusCode).toBe(400);
+    });
+
+    test('paginates library and order history', async () => {
+        const user = await db('users')
+            .where('username', 'alex')
+            .first();
+
+        const library = await request(app)
+            .get(`/api/users/${user.id}/library?limit=1&offset=1`);
+
+        const orders = await request(app)
+            .get(`/api/users/${user.id}/orders?limit=1&offset=1`);
+
+        expect(library.statusCode).toBe(200);
+        expect(library.body.items).toHaveLength(1);
+        expect(library.body.items[0].title)
+            .toBe('Neon District');
+
+        expect(orders.statusCode).toBe(200);
+        expect(orders.body.items).toHaveLength(1);
+        expect(orders.body.items[0].total_amount)
+            .toBe('1298.00');
+    });
 });

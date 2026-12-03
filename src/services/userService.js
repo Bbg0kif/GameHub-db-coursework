@@ -43,7 +43,49 @@ async function deactivateUser(userId) {
     });
 }
 
+async function checkReadableUser(userId) {
+    const user = await repository.findActiveUser(userId);
+
+    if (!user) {
+        throw new AppError('Active user not found', 404);
+    }
+
+    return user;
+}
+
+async function getLibrary(userId, filters) {
+    await checkReadableUser(userId);
+
+    const items = await repository.getLibrary(
+        userId,
+        filters
+    );
+
+    return {
+        items,
+        limit: filters.limit,
+        offset: filters.offset
+    };
+}
+
+async function getOrderHistory(userId, filters) {
+    await checkReadableUser(userId);
+
+    const items = await repository.getOrderHistory(
+        userId,
+        filters
+    );
+
+    return {
+        items,
+        limit: filters.limit,
+        offset: filters.offset
+    };
+}
+
 module.exports = {
     ensureActiveUser,
-    deactivateUser
+    deactivateUser,
+    getLibrary,
+    getOrderHistory
 };
