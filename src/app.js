@@ -5,6 +5,7 @@ const errorHandler = require('./middleware/errorHandler');
 const userRoutes = require('./routes/userRoutes');
 const reviewRoutes = require('./routes/reviewRoutes');
 const gameRoutes = require('./routes/gameRoutes');
+const analyticsRoutes = require('./routes/analyticsRoutes');
 
 const app = express();
 
@@ -49,6 +50,7 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/games', gameRoutes);
+app.use('/api/analytics', analyticsRoutes);
 
 app.use((req, res) => {
     res.status(404).json({
