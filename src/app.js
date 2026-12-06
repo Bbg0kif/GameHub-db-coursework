@@ -6,10 +6,31 @@ const userRoutes = require('./routes/userRoutes');
 const reviewRoutes = require('./routes/reviewRoutes');
 const gameRoutes = require('./routes/gameRoutes');
 const analyticsRoutes = require('./routes/analyticsRoutes');
+const swaggerUi = require('swagger-ui-express');
+const swaggerDocument = require('./config/swagger');
 
 const app = express();
 
 app.use(express.json());
+
+app.get('/openapi.json', (req, res) => {
+    res.status(200).json(swaggerDocument);
+});
+
+app.use(
+    '/api-docs',
+    swaggerUi.serve,
+    swaggerUi.setup(swaggerDocument, {
+        customSiteTitle: 'GameHub API Documentation',
+
+        swaggerOptions: {
+            docExpansion: 'none',
+            displayRequestDuration: true,
+            filter: true,
+            validatorUrl: null
+        }
+    })
+);
 
 app.get('/', (req, res) => {
     res.status(200).json({
