@@ -41,13 +41,13 @@ GameHub — платформа цифрової дистрибуції віде�
 
 Призначення: зберігання інформації про користувачів платформи.
 
-| Стовпець | Тип даних | Обмеження |
-|---|---|---|
-| id | INTEGER | PK, IDENTITY |
-| username | VARCHAR(50) | NOT NULL, UNIQUE |
-| email | VARCHAR(255) | NOT NULL, UNIQUE |
-| created_at | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() |
-| deleted_at | TIMESTAMPTZ | NULL |
+| Стовпець | Тип даних | Обмеження | Опис |
+|---|---|---|---|
+| id | INTEGER | PK, автогенерація | Унікальний ідентифікатор користувача |
+| username | VARCHAR(50) | NOT NULL, UNIQUE, CHECK | Унікальне ім'я користувача |
+| email | VARCHAR(255) | NOT NULL, UNIQUE, CHECK | Електронна адреса користувача |
+| created_at | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() | Дата та час створення облікового запису |
+| deleted_at | TIMESTAMPTZ | NULL | Дата та час деактивації користувача |
 
 Обмеження:
 
@@ -59,12 +59,12 @@ GameHub — платформа цифрової дистрибуції віде�
 
 Призначення: зберігання інформації про розробників ігор.
 
-| Стовпець | Тип даних | Обмеження |
-|---|---|---|
-| id | INTEGER | PK, IDENTITY |
-| name | VARCHAR(150) | NOT NULL, UNIQUE |
-| country | VARCHAR(100) | NULL |
-| created_at | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() |
+| Стовпець | Тип даних | Обмеження | Опис |
+|---|---|---|---|
+| id | INTEGER | PK, автогенерація | Унікальний ідентифікатор розробника |
+| name | VARCHAR(150) | NOT NULL, UNIQUE, CHECK | Унікальна назва компанії-розробника |
+| country | VARCHAR(100) | NULL | Країна розробника |
+| created_at | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() | Дата та час створення запису |
 
 Обмеження:
 
@@ -74,16 +74,16 @@ GameHub — платформа цифрової дистрибуції віде�
 
 Призначення: зберігання каталогу відеоігор.
 
-| Стовпець | Тип даних | Обмеження |
-|---|---|---|
-| id | INTEGER | PK, IDENTITY |
-| developer_id | INTEGER | FK, NOT NULL |
-| title | VARCHAR(200) | NOT NULL |
-| description | TEXT | NULL |
-| price | NUMERIC(10,2) | NOT NULL, CHECK >= 0 |
-| release_date | DATE | NULL |
-| is_active | BOOLEAN | NOT NULL, DEFAULT TRUE |
-| created_at | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() |
+| Стовпець | Тип даних | Обмеження | Опис |
+|---|---|---|---|
+| id | INTEGER | PK, автогенерація | Унікальний ідентифікатор гри |
+| developer_id | INTEGER | FK, NOT NULL | Ідентифікатор розробника гри |
+| title | VARCHAR(200) | NOT NULL, CHECK | Назва відеогри |
+| description | TEXT | NULL | Детальний опис відеогри |
+| price | NUMERIC(10,2) | NOT NULL, CHECK >= 0 | Поточна ціна гри у гривнях |
+| release_date | DATE | NULL | Дата випуску гри |
+| is_active | BOOLEAN | NOT NULL, DEFAULT TRUE | Ознака доступності гри в каталозі |
+| created_at | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() | Дата та час додавання гри |
 
 Зовнішній ключ:
 
@@ -99,10 +99,10 @@ GameHub — платформа цифрової дистрибуції віде�
 
 Призначення: зберігання жанрів відеоігор.
 
-| Стовпець | Тип даних | Обмеження |
-|---|---|---|
-| id | INTEGER | PK, IDENTITY |
-| name | VARCHAR(100) | NOT NULL, UNIQUE |
+| Стовпець | Тип даних | Обмеження | Опис |
+|---|---|---|---|
+| id | INTEGER | PK, автогенерація | Унікальний ідентифікатор жанру |
+| name | VARCHAR(100) | NOT NULL, UNIQUE, CHECK | Унікальна назва жанру відеоігор |
 
 Обмеження:
 
@@ -113,10 +113,10 @@ GameHub — платформа цифрової дистрибуції віде�
 Призначення: реалізація зв'язку багато до багатьох
 між відеоіграми та жанрами.
 
-| Стовпець | Тип даних | Обмеження |
-|---|---|---|
-| game_id | INTEGER | PK, FK |
-| genre_id | INTEGER | PK, FK |
+| Стовпець | Тип даних | Обмеження | Опис |
+|---|---|---|---|
+| game_id | INTEGER | PK, FK | Ідентифікатор відеогри |
+| genre_id | INTEGER | PK, FK | Ідентифікатор жанру, до якого належить гра |
 
 Складений первинний ключ:
 
@@ -131,12 +131,12 @@ GameHub — платформа цифрової дистрибуції віде�
 
 Призначення: зберігання замовлень користувачів.
 
-| Стовпець | Тип даних | Обмеження |
-|---|---|---|
-| id | INTEGER | PK, IDENTITY |
-| user_id | INTEGER | FK, NOT NULL |
-| status | VARCHAR(20) | NOT NULL, DEFAULT 'pending' |
-| created_at | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() |
+| Стовпець | Тип даних | Обмеження | Опис |
+|---|---|---|---|
+| id | INTEGER | PK, автогенерація | Унікальний ідентифікатор замовлення |
+| user_id | INTEGER | FK, NOT NULL | Ідентифікатор користувача, який створив замовлення |
+| status | VARCHAR(20) | NOT NULL, DEFAULT 'pending', CHECK | Поточний статус замовлення: pending, paid або cancelled |
+| created_at | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() | Дата та час створення замовлення |
 
 Зовнішній ключ:
 
@@ -155,11 +155,11 @@ GameHub — платформа цифрової дистрибуції віде�
 
 Призначення: зберігання переліку ігор у замовленні.
 
-| Стовпець | Тип даних | Обмеження |
-|---|---|---|
-| order_id | INTEGER | PK, FK |
-| game_id | INTEGER | PK, FK |
-| unit_price | NUMERIC(10,2) | NOT NULL, CHECK >= 0 |
+| Стовпець | Тип даних | Обмеження | Опис |
+|---|---|---|---|
+| order_id | INTEGER | PK, FK | Ідентифікатор замовлення |
+| game_id | INTEGER | PK, FK | Ідентифікатор гри, включеної до замовлення |
+| unit_price | NUMERIC(10,2) | NOT NULL, CHECK >= 0 | Ціна гри на момент створення замовлення |
 
 Складений первинний ключ:
 
@@ -177,12 +177,12 @@ unit_price зберігає ціну гри на момент створення
 
 Призначення: зберігання інформації про здійснені платежі.
 
-| Стовпець | Тип даних | Обмеження |
-|---|---|---|
-| id | INTEGER | PK, IDENTITY |
-| order_id | INTEGER | FK, NOT NULL, UNIQUE |
-| amount | NUMERIC(12,2) | NOT NULL, CHECK >= 0 |
-| paid_at | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() |
+| Стовпець | Тип даних | Обмеження | Опис |
+|---|---|---|---|
+| id | INTEGER | PK, автогенерація | Унікальний ідентифікатор платежу |
+| order_id | INTEGER | FK, NOT NULL, UNIQUE | Ідентифікатор оплаченого замовлення |
+| amount | NUMERIC(12,2) | NOT NULL, CHECK >= 0 | Загальна сума здійсненого платежу у гривнях |
+| paid_at | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() | Дата та час здійснення платежу |
 
 Зовнішній ключ:
 
@@ -195,11 +195,11 @@ unit_price зберігає ціну гри на момент створення
 
 Призначення: зберігання придбаних користувачами ігор.
 
-| Стовпець | Тип даних | Обмеження |
-|---|---|---|
-| user_id | INTEGER | PK, FK |
-| game_id | INTEGER | PK, FK |
-| acquired_at | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() |
+| Стовпець | Тип даних | Обмеження | Опис |
+|---|---|---|---|
+| user_id | INTEGER | PK, FK | Ідентифікатор власника бібліотеки |
+| game_id | INTEGER | PK, FK | Ідентифікатор придбаної відеогри |
+| acquired_at | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() | Дата та час отримання гри користувачем |
 
 Складений первинний ключ:
 
@@ -217,13 +217,13 @@ unit_price зберігає ціну гри на момент створення
 
 Призначення: зберігання відгуків та оцінок відеоігор.
 
-| Стовпець | Тип даних | Обмеження |
-|---|---|---|
-| user_id | INTEGER | PK, FK |
-| game_id | INTEGER | PK, FK |
-| rating | INTEGER | NOT NULL, CHECK 1-5 |
-| comment | TEXT | NULL |
-| created_at | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() |
+| Стовпець | Тип даних | Обмеження | Опис |
+|---|---|---|---|
+| user_id | INTEGER | PK, частина FK | Ідентифікатор автора відгуку |
+| game_id | INTEGER | PK, частина FK | Ідентифікатор гри, на яку залишено відгук |
+| rating | INTEGER | NOT NULL, CHECK 1–5 | Оцінка відеогри від 1 до 5 балів |
+| comment | TEXT | NULL | Текстовий коментар користувача |
+| created_at | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() | Дата та час створення відгуку |
 
 Складений первинний ключ:
 
