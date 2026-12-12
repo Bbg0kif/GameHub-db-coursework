@@ -5,6 +5,12 @@
 **Тема:** Система цифрової дистрибуції відеоігор
 та управління бібліотекою користувача.
 
+**Виконала:** Бескровна Олександра Вікторівна.
+
+**Група:** ІМ-51.
+
+**Формат виконання:** індивідуальна курсова робота.
+
 ## 1. Опис проєкту
 
 GameHub - backend-додаток для цифрової дистрибуції
@@ -175,6 +181,24 @@ GameHub-db-coursework/
 ├── package-lock.json
 └── README.md
 ```
+
+### Призначення каталогів
+
+| Каталог | Призначення |
+|---|---|
+| docs/ | Документація проєкту |
+| migrations/ | Створення та зміна схеми бази даних |
+| seeds/ | Заповнення демонстраційними даними |
+| src/config/ | Конфігурація PostgreSQL та Swagger |
+| src/routes/ | Маршрути REST API |
+| src/controllers/ | Обробка HTTP-запитів |
+| src/validators/ | Валідація вхідних даних |
+| src/services/ | Бізнес-логіка та транзакції |
+| src/repositories/ | Доступ до бази даних |
+| src/errors/ | Класи програмних помилок |
+| src/middleware/ | Централізована обробка помилок |
+| tests/integration/ | Інтеграційні тести |
+| tests/unit/ | Модульні тести |
 
 ## 9. Встановлення та запуск
 
@@ -366,6 +390,26 @@ docker compose exec -e DB_NAME=gamehub_test app npm run db:migrate
 docker compose exec -e DB_NAME=gamehub_test -e RUN_DB_TESTS=1 app npm test
 ```
 
+### Запуск окремого тестового файлу
+
+Запуск модульних тестів валідації замовлень:
+
+```powershell
+docker compose exec app npm test -- tests/unit/orderValidator.test.js
+```
+
+Запуск інтеграційних тестів аналітичних запитів:
+
+```powershell
+docker compose exec -e DB_NAME=gamehub_test -e RUN_DB_TESTS=1 app npm test -- tests/integration/analytics.test.js
+```
+
+Запуск інтеграційних тестів операцій із замовленнями:
+
+```powershell
+docker compose exec -e DB_NAME=gamehub_test -e RUN_DB_TESTS=1 app npm test -- tests/integration/orders.test.js
+```
+
 Перевірка покриття:
 
 ```powershell
@@ -425,7 +469,36 @@ docker compose up -d
 Дані PostgreSQL зберігаються у Docker volume
 postgres_data.
 
-## 17. Статус проєкту
+## 17. Обмеження проєкту
+
+GameHub є локальним навчальним додатком.
+
+Оплата замовлень моделюється програмно.
+Реальні фінансові операції не здійснюються.
+
+Повноцінна автентифікація та авторизація
+не реалізовані.
+
+API не призначений для публічного розгортання
+без додаткових механізмів безпеки.
+
+### Додаткова документація
+
+- [Архітектура додатку](docs/architecture.md).
+- [Відповідність вимогам](docs/requirements.md).
+
+## Важливі зауваження
+
+Seed-файл призначений для заповнення порожньої
+бази даних демонстраційними записами.
+
+Інтеграційні тести необхідно запускати
+в окремій базі gamehub_test.
+
+Команда docker compose down -v видаляє
+постійне сховище PostgreSQL.
+
+## 18. Статус проєкту
 
 Програмну частину реалізовано та протестовано.
 
